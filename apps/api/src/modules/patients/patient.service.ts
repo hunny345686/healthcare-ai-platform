@@ -7,7 +7,6 @@ import { createPatientRepository } from "./patient.repository.js";
 
 export function createPatientService(prisma: PrismaClient) {
   const repository = createPatientRepository(prisma);
-
   return {
     async register(data: {
       firstName: string;
@@ -35,6 +34,19 @@ export function createPatientService(prisma: PrismaClient) {
 
         throw error;
       }
+    },
+    async getByUserId(userId: string) {
+      const patient = await repository.findByUserId(userId);
+
+      if (!patient) {
+        throw new AppError(
+          404,
+          "PATIENT_NOT_FOUND",
+          "Patient profile not found",
+        );
+      }
+
+      return patient;
     },
   };
 }

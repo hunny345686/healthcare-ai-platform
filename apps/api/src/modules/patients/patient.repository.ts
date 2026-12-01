@@ -41,5 +41,21 @@ export function createPatientRepository(prisma: PrismaClient) {
         return patient;
       });
     },
+    async findByUserId(userId: string) {
+      return prisma.patientProfile.findUnique({
+        where: { userId },
+        include: {
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              role: true,
+            },
+          },
+        },
+      });
+    },
   };
 }

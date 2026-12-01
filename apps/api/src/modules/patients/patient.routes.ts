@@ -1,28 +1,17 @@
 import type { FastifyPluginAsync } from "fastify";
 
-import { AppError } from "../../common/errors/app-error.js";
-import { createPatientSchema } from "./patient.schema.js";
+import { authenticate } from "../auth/auth.middleware.js";
 import { createPatientService } from "./patient.service.js";
 
 const patientRoutes: FastifyPluginAsync = async (app) => {
   const patientService = createPatientService(app.prisma);
 
-  app.post("/", async (request, reply) => {
-    const result = createPatientSchema.safeParse(request.body);
+  app.get("/me", { preHandler: [authenticate] }, async (request, reply) => {
+    const patient = await patientService.getByUserId(request.user.sub);
 
-    if (!result.success) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Invalid patient registration details",
-      );
-    }
-
-    const patient = await patientService.register(result.data);
-
-    return reply.code(201).send({
+    return reply.code(200).send({
       success: true,
-      message: "Patient registered successfully",
+      message: "Patient profile retrieved successfully",
       data: patient,
     });
   });
