@@ -204,7 +204,7 @@ export function createAppointmentService(prisma: PrismaClient) {
       };
     },
 
-    async createAppointment(input: CreateAppointmentInput) {
+    async createAppointment(userId: string, input: CreateAppointmentInput) {
       // 1. Verify doctor existence and retrieve timezone.
       const doctor = await repository.findDoctorById(input.doctorId);
 
@@ -212,11 +212,15 @@ export function createAppointmentService(prisma: PrismaClient) {
         throw new AppError(404, "DOCTOR_NOT_FOUND", "Doctor not found");
       }
 
-      // 2. Verify patient existence.
-      const patient = await repository.findPatientById(input.patientId);
+      // 2. Resolve patient profile from authenticated user.
+      const patient = await repository.findPatientByUserId(userId);
 
       if (!patient) {
-        throw new AppError(404, "PATIENT_NOT_FOUND", "Patient not found");
+        throw new AppError(
+          404,
+          "PATIENT_NOT_FOUND",
+          "Patient profile not found",
+        );
       }
 
       // 3. Parse and validate requested appointment time.
@@ -262,7 +266,7 @@ export function createAppointmentService(prisma: PrismaClient) {
       // 7. Persist the appointment.
       try {
         return await repository.create({
-          patientId: input.patientId,
+          patientId: patient.id,
           doctorId: input.doctorId,
           startAt,
           endAt,
@@ -280,61 +284,69 @@ export function createAppointmentService(prisma: PrismaClient) {
       }
     },
 
-    async cancelAppointment(appointmentId: string) {
-      // 1. Attempt atomic cancellation.
-      const result = await repository.cancelIfCancellable(appointmentId);
+    async cancelAppointment(userId: string, appointmentId: string) {
+      // 1. Resolve the patient profile from authenticated user.
+      const patient = await repository.findPatientByUserId(userId);
 
-      // 2. If no row was updated, determine why.
-      if (result.count === 0) {
-        const appointment =
-          await repository.findAppointmentStatusById(appointmentId);
-
-        // Appointment does not exist.
-        if (!appointment) {
-          throw new AppError(
-            404,
-            "APPOINTMENT_NOT_FOUND",
-            "Appointment not found",
-          );
-        }
-
-        // Appointment exists but cannot be cancelled.
+      if (!patient) {
         throw new AppError(
-          409,
-          "APPOINTMENT_CANNOT_BE_CANCELLED",
-          `Appointment with status ${appointment.status} cannot be cancelled`,
+          404,
+          "PATIENT_NOT_FOUND",
+          "Patient profile not found",
         );
       }
 
-      // 3. Return cancellation result.
+      // 2. Attempt cancellation with ownership enforced by the database.
+      const result = await repository.cancelIfCancellable(
+        appointmentId,
+        patient.id,
+      );
+
+      // 3. If no appointment was updated, don't expose another patient's record.
+      if (result.count === 0) {
+        throw new AppError(
+          404,
+          "APPOINTMENT_NOT_FOUND",
+          "Appointment not found or unavailable for cancellation",
+        );
+      }
+
+      // 4. Return cancellation result.
       return {
         appointmentId,
         status: "CANCELLED" as const,
       };
     },
 
-    async getPatientAppointmentHistory(input: GetAppointmentHistoryInput) {
-      const { patientId, page, limit, status } = input;
-
-      // 1. Verify patient exists.
-      const patient = await repository.findPatientById(patientId);
+    async getPatientAppointmentHistory(
+      userId: string,
+      input: GetAppointmentHistoryInput,
+    ) {
+      // 1. Resolve patient profile from authenticated user.
+      const patient = await repository.findPatientByUserId(userId);
 
       if (!patient) {
-        throw new AppError(404, "PATIENT_NOT_FOUND", "Patient not found");
+        throw new AppError(
+          404,
+          "PATIENT_NOT_FOUND",
+          "Patient profile not found",
+        );
       }
+
+      const { page, limit, status } = input;
 
       // 2. Calculate pagination offset.
       const skip = (page - 1) * limit;
 
       // 3. Fetch appointments and total count.
       const [appointments, total] = await Promise.all([
-        repository.findPatientAppointments(patientId, {
+        repository.findPatientAppointments(patient.id, {
           skip,
           take: limit,
           ...(status && { status }),
         }),
 
-        repository.countPatientAppointments(patientId, status),
+        repository.countPatientAppointments(patient.id, status),
       ]);
 
       // 4. Calculate total pages.
@@ -350,6 +362,43 @@ export function createAppointmentService(prisma: PrismaClient) {
           totalPages,
           hasNextPage: page < totalPages,
           hasPreviousPage: page > 1 && total > 0,
+        },
+      };
+    },
+
+    async getDoctorAppointmentHistory(
+      userId: string,
+      input: GetAppointmentHistoryInput,
+    ) {
+      // 1. Resolve doctor profile from authenticated user.
+      const doctor = await repository.findDoctorByUserId(userId);
+
+      if (!doctor) {
+        throw new AppError(404, "DOCTOR_NOT_FOUND", "Doctor profile not found");
+      }
+
+      const { page, limit, status } = input;
+
+      // 2. Calculate pagination offset.
+      const skip = (page - 1) * limit;
+
+      // 3. Fetch doctor's appointments.
+      const appointments = await repository.findDoctorAppointments(doctor.id, {
+        skip,
+        take: limit,
+        ...(status && { status }),
+      });
+
+      // 4. Return paginated response.
+      return {
+        appointments,
+        pagination: {
+          page,
+          limit,
+          total: appointments.length,
+          totalPages: Math.ceil(appointments.length / limit),
+          hasNextPage: appointments.length === limit,
+          hasPreviousPage: page > 1,
         },
       };
     },

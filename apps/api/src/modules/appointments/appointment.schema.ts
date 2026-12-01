@@ -20,7 +20,6 @@ export const getAvailableSlotsSchema = z.object({
 export type GetAvailableSlotsInput = z.infer<typeof getAvailableSlotsSchema>;
 
 export const createAppointmentSchema = z.object({
-  patientId: z.string().uuid(),
   doctorId: z.string().uuid(),
   startAt: z.string().datetime({
     offset: true,
@@ -35,8 +34,6 @@ export const appointmentIdParamSchema = z.object({
 });
 
 export const getAppointmentHistorySchema = z.object({
-  patientId: z.string().uuid(),
-
   page: z.coerce.number().int().min(1).default(1),
 
   limit: z.coerce.number().int().min(1).max(100).default(10),

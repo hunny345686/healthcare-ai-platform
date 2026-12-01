@@ -75,6 +75,13 @@ export function createAppointmentRepository(prisma: PrismaClient) {
       });
     },
 
+    findPatientByUserId(userId: string) {
+      return prisma.patientProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+    },
+
     create(data: {
       patientId: string;
       doctorId: string;
@@ -100,10 +107,11 @@ export function createAppointmentRepository(prisma: PrismaClient) {
       });
     },
 
-    cancelIfCancellable(appointmentId: string) {
+    cancelIfCancellable(appointmentId: string, patientId: string) {
       return prisma.appointment.updateMany({
         where: {
           id: appointmentId,
+          patientId,
           status: {
             in: ["PENDING", "CONFIRMED"],
           },
@@ -168,6 +176,54 @@ export function createAppointmentRepository(prisma: PrismaClient) {
         },
       });
     },
+    findDoctorAppointments(
+      doctorId: string,
+      options: {
+        skip: number;
+        take: number;
+        status?: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+      },
+    ) {
+      return prisma.appointment.findMany({
+        where: {
+          doctorId,
+          ...(options.status && {
+            status: options.status,
+          }),
+        },
+        skip: options.skip,
+        take: options.take,
+        orderBy: {
+          startAt: "asc",
+        },
+        select: {
+          id: true,
+          doctorId: true,
+          patientId: true,
+          startAt: true,
+          endAt: true,
+          status: true,
+          createdAt: true,
+          patient: {
+            select: {
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    },
+
+    findDoctorByUserId(userId: string) {
+      return prisma.doctorProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+    },
 
     countPatientAppointments(
       patientId: string,
@@ -179,6 +235,75 @@ export function createAppointmentRepository(prisma: PrismaClient) {
           ...(status && {
             status,
           }),
+        },
+      });
+    },
+
+    countDoctorAppointments(
+      doctorId: string,
+      status?: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED",
+    ) {
+      return prisma.appointment.count({
+        where: {
+          doctorId,
+          ...(status && {
+            status,
+          }),
+        },
+      });
+    },
+
+    findAllAppointments(options: {
+      skip: number;
+      take: number;
+      status?: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+    }) {
+      return prisma.appointment.findMany({
+        where: {
+          ...(options.status && { status: options.status }),
+        },
+        skip: options.skip,
+        take: options.take,
+        orderBy: { startAt: "asc" },
+        select: {
+          id: true,
+          patientId: true,
+          doctorId: true,
+          startAt: true,
+          endAt: true,
+          status: true,
+          createdAt: true,
+          patient: {
+            select: {
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+            },
+          },
+          doctor: {
+            select: {
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    },
+
+    countAllAppointments(
+      status?: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED",
+    ) {
+      return prisma.appointment.count({
+        where: {
+          ...(status && { status }),
         },
       });
     },

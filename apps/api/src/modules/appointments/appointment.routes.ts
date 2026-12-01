@@ -8,6 +8,9 @@ import {
   getAppointmentHistorySchema,
 } from "./appointment.schema.js";
 
+import { authenticate } from "../auth/auth.middleware.js";
+import { authorizeRoles } from "../auth/auth.middleware.js";
+
 const appointmentRoutes: FastifyPluginAsync = async (app) => {
   const appointmentService = createAppointmentService(app.prisma);
 
@@ -38,70 +41,116 @@ const appointmentRoutes: FastifyPluginAsync = async (app) => {
   });
 
   // POST /
-  app.post("/", async (request, reply) => {
-    const bodyResult = createAppointmentSchema.safeParse(request.body);
+  app.post(
+    "/",
+    { preHandler: [authenticate, authorizeRoles("PATIENT")] },
+    async (request, reply) => {
+      const bodyResult = createAppointmentSchema.safeParse(request.body);
 
-    if (!bodyResult.success) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Invalid appointment booking request",
+      if (!bodyResult.success) {
+        throw new AppError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid appointment booking request",
+        );
+      }
+
+      const appointment = await appointmentService.createAppointment(
+        request.user.sub,
+        bodyResult.data,
       );
-    }
 
-    const appointment = await appointmentService.createAppointment(
-      bodyResult.data,
-    );
-
-    return reply.code(201).send({
-      success: true,
-      message: "Appointment booked successfully",
-      data: appointment,
-    });
-  });
+      return reply.code(201).send({
+        success: true,
+        message: "Appointment booked successfully",
+        data: appointment,
+      });
+    },
+  );
 
   // POST /:appointmentId/cancel
-  app.post("/:appointmentId/cancel", async (request, reply) => {
-    const paramsResult = appointmentIdParamSchema.safeParse(request.params);
+  app.post(
+    "/:appointmentId/cancel",
+    { preHandler: [authenticate, authorizeRoles("PATIENT")] },
+    async (request, reply) => {
+      const paramsResult = appointmentIdParamSchema.safeParse(request.params);
 
-    if (!paramsResult.success) {
-      throw new AppError(400, "VALIDATION_ERROR", "Invalid appointment ID");
-    }
+      if (!paramsResult.success) {
+        throw new AppError(400, "VALIDATION_ERROR", "Invalid appointment ID");
+      }
 
-    const { appointmentId } = paramsResult.data;
+      const { appointmentId } = paramsResult.data;
 
-    const cancellation =
-      await appointmentService.cancelAppointment(appointmentId);
+      const cancellation = await appointmentService.cancelAppointment(
+        request.user.sub,
+        appointmentId,
+      );
 
-    return reply.code(200).send({
-      success: true,
-      message: "Appointment cancelled successfully",
-      data: cancellation,
-    });
-  });
+      return reply.code(200).send({
+        success: true,
+        message: "Appointment cancelled successfully",
+        data: cancellation,
+      });
+    },
+  );
 
   // GET / - Patient appointment history
-  app.get("/", async (request, reply) => {
-    const queryResult = getAppointmentHistorySchema.safeParse(request.query);
+  app.get(
+    "/",
+    { preHandler: [authenticate, authorizeRoles("PATIENT")] },
+    async (request, reply) => {
+      const queryResult = getAppointmentHistorySchema.safeParse(request.query);
 
-    if (!queryResult.success) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Invalid appointment history query parameters",
+      if (!queryResult.success) {
+        throw new AppError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid appointment history query parameters",
+        );
+      }
+
+      const history = await appointmentService.getPatientAppointmentHistory(
+        request.user.sub,
+        queryResult.data,
       );
-    }
 
-    const history = await appointmentService.getPatientAppointmentHistory(
-      queryResult.data,
-    );
+      return reply.code(200).send({
+        success: true,
+        message: "Appointment history retrieved successfully",
+        data: history,
+      });
+    },
+  );
 
-    return reply.code(200).send({
-      success: true,
-      message: "Appointment history retrieved successfully",
-      data: history,
-    });
-  });
+  app.get(
+    "/doctor/me",
+    {
+      preHandler: [authenticate, authorizeRoles("DOCTOR")],
+    },
+    async (request, reply) => {
+      const parsed = getAppointmentHistorySchema.safeParse(request.query);
+
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid query parameters",
+          },
+        });
+      }
+
+      const appointments = await appointmentService.getDoctorAppointmentHistory(
+        request.user.sub,
+        parsed.data,
+      );
+
+      return reply.status(200).send({
+        success: true,
+        data: appointments,
+      });
+    },
+  );
 };
 
 export default appointmentRoutes;
