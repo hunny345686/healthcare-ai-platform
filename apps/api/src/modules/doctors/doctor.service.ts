@@ -104,5 +104,15 @@ export function createDoctorService(prisma: PrismaClient) {
         throw error;
       }
     },
+
+    async getDoctorByUserId(userId: string) {
+      const doctor = await repository.findByUserId(userId);
+
+      if (!doctor) {
+        throw new AppError(404, "DOCTOR_NOT_FOUND", "Doctor profile not found");
+      }
+
+      return doctor;
+    },
   };
 }

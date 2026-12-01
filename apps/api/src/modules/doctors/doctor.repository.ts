@@ -17,6 +17,15 @@ export function createDoctorRepository(prisma: PrismaClient) {
         },
       });
     },
+    findByUserId(userId: string) {
+      return prisma.doctorProfile.findUnique({
+        where: { userId },
+        select: {
+          id: true,
+          userId: true,
+        },
+      });
+    },
 
     findMany() {
       return prisma.doctorProfile.findMany({

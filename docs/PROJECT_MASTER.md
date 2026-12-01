@@ -657,3 +657,70 @@ The next major engineering objective is to calculate correct available slots, fo
 - Apply authentication and authorization to actual patient routes
 - Derive patient identity from authenticated user
 - Implement database-backed ownership checks for patient and appointment resources
+
+## Phase 6 — Authentication & Authorization (RBAC)
+
+### Implemented
+
+- [x] Patient registration and login through Auth module
+- [x] Argon2id password hashing
+- [x] JWT plugin and login token generation
+- [x] 15-minute access token expiration
+- [x] Minimal JWT payload: `sub` and `role`
+- [x] Authentication middleware using JWT verification
+- [x] Fastify JWT TypeScript augmentation
+- [x] `authorizeRoles()` middleware
+- [x] `authorizeSelfOrAdmin()` ownership middleware groundwork
+- [x] Protected `/me` authentication demonstration endpoint
+- [x] Admin authorization demonstration endpoint
+- [x] Patient `GET /me` endpoint using authenticated identity
+- [x] Admin-only doctor creation
+- [x] Doctor-owned weekly availability management
+- [x] Doctor-owned availability exception management
+- [x] Doctor identity resolution using authenticated User ID
+- [x] Removed redundant patient registration route from Patient module
+
+### Security & Architecture Decisions
+
+- JWT access token expiration: 15 minutes
+- JWT secret stored server-side through environment configuration
+- JWT payload contains minimal identity and role information
+- Authentication failures return 401
+- Authorization failures return 403
+- Patient profile identity is derived from authenticated User ID
+- Doctor availability management uses `/me` endpoints
+- Doctor profile is resolved from authenticated User ID
+- Client-supplied doctor IDs are not used to determine ownership for availability updates
+- Public doctor discovery remains accessible
+- Doctor creation requires ADMIN authorization
+- Patient-specific and doctor-specific resource access must be enforced server-side
+
+### Concepts Covered
+
+- Authentication vs authorization
+- JWT and token expiration
+- JWT signature verification
+- `request.user`
+- `request.user.sub`
+- HTTP 401 vs 403
+- RBAC
+- Resource ownership
+- BOLA / IDOR prevention
+- Identity mapping: User ID vs PatientProfile ID vs DoctorProfile ID
+- Fastify `preHandler`
+- Route-level authorization
+
+### Verification
+
+- [x] API typecheck during implementation (individual implementation steps)
+- [ ] Full Phase 5 typecheck checkpoint
+- [ ] Manual API verification
+- [ ] Integration/security testing
+
+Manual application testing, integration testing, and security testing remain deferred to the dedicated testing phase.
+
+### Next
+
+- Consolidate and commit Phase 5
+- Push checkpoint to GitHub
+- Move to the next project phase
