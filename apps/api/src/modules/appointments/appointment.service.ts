@@ -402,6 +402,34 @@ export function createAppointmentService(prisma: PrismaClient) {
         },
       };
     },
+    async getAllAppointments(input: GetAppointmentHistoryInput) {
+      const { page, limit, status } = input;
+
+      const skip = (page - 1) * limit;
+
+      const [appointments, total] = await Promise.all([
+        repository.findAllAppointments({
+          skip,
+          take: limit,
+          ...(status && { status }),
+        }),
+        repository.countAllAppointments(status),
+      ]);
+
+      const totalPages = Math.ceil(total / limit);
+
+      return {
+        appointments,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1 && total > 0,
+        },
+      };
+    },
   };
 
   return service;

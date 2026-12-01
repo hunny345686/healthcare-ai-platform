@@ -151,6 +151,33 @@ const appointmentRoutes: FastifyPluginAsync = async (app) => {
       });
     },
   );
+
+  app.get(
+    "/admin",
+    {
+      preHandler: [authenticate, authorizeRoles("ADMIN")],
+    },
+    async (request, reply) => {
+      const parsed = getAppointmentHistorySchema.safeParse(request.query);
+
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid query parameters",
+          },
+        });
+      }
+
+      const result = await appointmentService.getAllAppointments(parsed.data);
+
+      return reply.status(200).send({
+        success: true,
+        data: result,
+      });
+    },
+  );
 };
 
 export default appointmentRoutes;
