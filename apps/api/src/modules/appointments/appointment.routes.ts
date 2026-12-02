@@ -237,6 +237,66 @@ const appointmentRoutes: FastifyPluginAsync = async (app) => {
       });
     },
   );
+
+  app.post(
+    "/doctor/:appointmentId/cancel",
+    {
+      preHandler: [authenticate, authorizeRoles("DOCTOR")],
+    },
+    async (request, reply) => {
+      const parsed = appointmentIdParamSchema.safeParse(request.params);
+
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid appointment ID",
+          },
+        });
+      }
+
+      const result = await appointmentService.cancelAppointmentByDoctor(
+        request.user.sub,
+        parsed.data.appointmentId,
+      );
+
+      return reply.status(200).send({
+        success: true,
+        data: result,
+      });
+    },
+  );
+
+  app.post(
+    "/:appointmentId/complete",
+    {
+      preHandler: [authenticate, authorizeRoles("DOCTOR")],
+    },
+    async (request, reply) => {
+      const parsed = appointmentIdParamSchema.safeParse(request.params);
+
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid appointment ID",
+          },
+        });
+      }
+
+      const result = await appointmentService.completeAppointment(
+        request.user.sub,
+        parsed.data.appointmentId,
+      );
+
+      return reply.status(200).send({
+        success: true,
+        data: result,
+      });
+    },
+  );
 };
 
 export default appointmentRoutes;

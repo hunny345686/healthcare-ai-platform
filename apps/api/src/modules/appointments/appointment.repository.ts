@@ -349,5 +349,18 @@ export function createAppointmentRepository(prisma: PrismaClient) {
         },
       });
     },
+
+    completeAppointmentIfConfirmed(appointmentId: string, doctorId: string) {
+      return prisma.appointment.updateMany({
+        where: {
+          id: appointmentId,
+          doctorId,
+          status: "CONFIRMED",
+        },
+        data: {
+          status: "COMPLETED",
+        },
+      });
+    },
   };
 }
