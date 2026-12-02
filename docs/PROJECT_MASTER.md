@@ -1,3 +1,72 @@
+# CURRENT PROJECT CHECKPOINT — December 1, 2026
+
+> This checkpoint supersedes older progress and next-step notes elsewhere in this document. Keep the historical sections below for context, but follow this checkpoint when continuing the project.
+
+## Current status
+
+- **Phase:** Backend core features — appointment lifecycle management completed as an implementation checkpoint.
+- **Latest milestone:** Appointment lifecycle actions and authorization/consistency review.
+- **Git:** User confirmed the lifecycle changes were committed and pushed.
+- **Formal testing:** Not yet performed. Testing is intentionally the next phase.
+- **Frontend:** Do not start frontend implementation until the backend application has undergone the planned full testing and verification phase.
+
+## Appointment lifecycle implemented
+
+- Patient booking and cancellation (PENDING and CONFIRMED appointments, patient ownership).
+- Doctor appointment history and admin appointment listing were implemented in earlier milestones.
+- Doctor confirmation: PENDING → CONFIRMED.
+- Doctor rejection: PENDING → REJECTED.
+- Doctor cancellation: CONFIRMED → CANCELLED.
+- Doctor completion: CONFIRMED → COMPLETED.
+- Dedicated endpoints are used for lifecycle operations rather than accepting arbitrary status changes.
+- Repository operations use conditional atomic updates with appointment ownership and current-status conditions.
+- Route access is role-protected and identity is derived from the authenticated JWT.
+
+## Intended lifecycle transitions
+
+| From | Action / actor | To |
+|---|---|---|
+| PENDING | Doctor confirms | CONFIRMED |
+| PENDING | Doctor rejects | REJECTED |
+| PENDING | Patient cancels own appointment | CANCELLED |
+| CONFIRMED | Patient cancels own appointment | CANCELLED |
+| CONFIRMED | Assigned doctor cancels | CANCELLED |
+| CONFIRMED | Assigned doctor completes | COMPLETED |
+
+REJECTED, CANCELLED and COMPLETED are terminal states for these normal lifecycle endpoints. Formal tests still need to prove these transitions and reject invalid transitions.
+
+## Architecture and project decisions retained
+
+- Modular monolith; PostgreSQL is the source of truth; Prisma; Fastify; TypeScript; Zod.
+- Database constraints and atomic conditional updates protect appointment consistency and booking overlap.
+- JWT authentication and role-based authorization; identity is taken from the verified token, not client-supplied ownership IDs.
+- Synthetic healthcare data only. AI features must not diagnose, prescribe or make clinical decisions.
+- **Notifications (broker/Kafka, transactional outbox, consumers, retries and delivery integrations) remain deferred** as a future feature.
+
+## Next phase — Backend testing and verification, before frontend
+
+Test the complete backend application with synthetic data before beginning frontend work. The planned test scope includes:
+
+1. Registration and login, validation, password handling and authentication failures.
+2. Role authorization and resource ownership (patient, doctor, admin).
+3. Doctor profiles, weekly availability and date-specific exceptions.
+4. Availability calculation, timezone and edge cases.
+5. Booking, double-booking prevention, transaction and concurrency behavior.
+6. Patient cancellation, doctor confirmation/rejection/cancellation/completion and invalid state transitions.
+7. Patient, doctor and admin appointment history and pagination.
+8. Validation errors, centralized error handling, safe API responses and no sensitive database error leakage.
+9. API integration/E2E flows, plus load/security checks as appropriate for this checkpoint.
+
+Testing technologies planned/discussed: Vitest, Fastify `.inject()`, integration tests, concurrency tests and E2E verification. Implement and verify one test scope at a time; do not assume test coverage or passing results until confirmed.
+
+**Frontend milestone is intentionally blocked until the backend testing phase is complete and its issues are addressed.**
+
+## Exact next step
+
+Start the backend testing phase with a testing strategy and test-environment setup. Establish synthetic test data and test fixtures, then begin with authentication and authorization tests before moving through modules.
+
+---
+
 # Healthcare AI Platform — Project Mentorship Continuation Prompt
 
 Act as my long-term System Design Architect, Backend Engineer, Frontend Engineer and AI Engineering mentor.
@@ -657,82 +726,3 @@ The next major engineering objective is to calculate correct available slots, fo
 - Apply authentication and authorization to actual patient routes
 - Derive patient identity from authenticated user
 - Implement database-backed ownership checks for patient and appointment resources
-
-## Phase 6 — Authentication & Authorization (RBAC)
-
-### Implemented
-
-- [x] Patient registration and login through Auth module
-- [x] Argon2id password hashing
-- [x] JWT plugin and login token generation
-- [x] 15-minute access token expiration
-- [x] Minimal JWT payload: `sub` and `role`
-- [x] Authentication middleware using JWT verification
-- [x] Fastify JWT TypeScript augmentation
-- [x] `authorizeRoles()` middleware
-- [x] `authorizeSelfOrAdmin()` ownership middleware groundwork
-- [x] Protected `/me` authentication demonstration endpoint
-- [x] Admin authorization demonstration endpoint
-- [x] Patient `GET /me` endpoint using authenticated identity
-- [x] Admin-only doctor creation
-- [x] Doctor-owned weekly availability management
-- [x] Doctor-owned availability exception management
-- [x] Doctor identity resolution using authenticated User ID
-- [x] Removed redundant patient registration route from Patient module
-
-### Security & Architecture Decisions
-
-- JWT access token expiration: 15 minutes
-- JWT secret stored server-side through environment configuration
-- JWT payload contains minimal identity and role information
-- Authentication failures return 401
-- Authorization failures return 403
-- Patient profile identity is derived from authenticated User ID
-- Doctor availability management uses `/me` endpoints
-- Doctor profile is resolved from authenticated User ID
-- Client-supplied doctor IDs are not used to determine ownership for availability updates
-- Public doctor discovery remains accessible
-- Doctor creation requires ADMIN authorization
-- Patient-specific and doctor-specific resource access must be enforced server-side
-
-### Concepts Covered
-
-- Authentication vs authorization
-- JWT and token expiration
-- JWT signature verification
-- `request.user`
-- `request.user.sub`
-- HTTP 401 vs 403
-- RBAC
-- Resource ownership
-- BOLA / IDOR prevention
-- Identity mapping: User ID vs PatientProfile ID vs DoctorProfile ID
-- Fastify `preHandler`
-- Route-level authorization
-
-### Verification
-
-- [x] API typecheck during implementation (individual implementation steps)
-- [ ] Full Phase 5 typecheck checkpoint
-- [ ] Manual API verification
-- [ ] Integration/security testing
-
-Manual application testing, integration testing, and security testing remain deferred to the dedicated testing phase.
-
-### Next
-
-- Consolidate and commit Phase 5
-- Push checkpoint to GitHub
-- Move to the next project phase
-
-Update your project checkpoint to reflect:
-
-- JWT authentication middleware
-- Role-based authorization
-- Patient profile ownership
-- Doctor profile ownership
-- Patient appointment booking security
-- Patient appointment cancellation security
-- Patient appointment history security
-- Doctor appointment history security
-- Admin appointment listing
