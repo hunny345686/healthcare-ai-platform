@@ -724,3 +724,15 @@ Manual application testing, integration testing, and security testing remain def
 - Consolidate and commit Phase 5
 - Push checkpoint to GitHub
 - Move to the next project phase
+
+Update your project checkpoint to reflect:
+
+- JWT authentication middleware
+- Role-based authorization
+- Patient profile ownership
+- Doctor profile ownership
+- Patient appointment booking security
+- Patient appointment cancellation security
+- Patient appointment history security
+- Doctor appointment history security
+- Admin appointment listing

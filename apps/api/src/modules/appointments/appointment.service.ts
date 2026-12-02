@@ -430,6 +430,52 @@ export function createAppointmentService(prisma: PrismaClient) {
         },
       };
     },
+
+    async confirmAppointment(userId: string, appointmentId: string) {
+      const doctor = await repository.findDoctorByUserId(userId);
+
+      if (!doctor) {
+        throw new AppError(404, "DOCTOR_NOT_FOUND", "Doctor profile not found");
+      }
+
+      const result = await repository.confirmAppointmentIfPending(
+        appointmentId,
+        doctor.id,
+      );
+
+      if (result.count === 0) {
+        throw new AppError(
+          409,
+          "APPOINTMENT_UNAVAILABLE",
+          "Appointment cannot be confirmed or is unavailable",
+        );
+      }
+
+      return { message: "Appointment confirmed successfully" };
+    },
+
+    async rejectAppointment(userId: string, appointmentId: string) {
+      const doctor = await repository.findDoctorByUserId(userId);
+
+      if (!doctor) {
+        throw new AppError(404, "DOCTOR_NOT_FOUND", "Doctor profile not found");
+      }
+
+      const result = await repository.rejectAppointmentIfPending(
+        appointmentId,
+        doctor.id,
+      );
+
+      if (result.count === 0) {
+        throw new AppError(
+          409,
+          "APPOINTMENT_UNAVAILABLE",
+          "Appointment cannot be rejected or is unavailable",
+        );
+      }
+
+      return { message: "Appointment rejected successfully" };
+    },
   };
 
   return service;

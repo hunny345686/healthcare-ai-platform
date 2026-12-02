@@ -307,5 +307,47 @@ export function createAppointmentRepository(prisma: PrismaClient) {
         },
       });
     },
+
+    confirmAppointmentIfPending(appointmentId: string, doctorId: string) {
+      return prisma.appointment.updateMany({
+        where: {
+          id: appointmentId,
+          doctorId,
+          status: "PENDING",
+        },
+        data: {
+          status: "CONFIRMED",
+        },
+      });
+    },
+
+    rejectAppointmentIfPending(appointmentId: string, doctorId: string) {
+      return prisma.appointment.updateMany({
+        where: {
+          id: appointmentId,
+          doctorId,
+          status: "PENDING",
+        },
+        data: {
+          status: "REJECTED",
+        },
+      });
+    },
+
+    cancelConfirmedAppointmentByDoctor(
+      appointmentId: string,
+      doctorId: string,
+    ) {
+      return prisma.appointment.updateMany({
+        where: {
+          id: appointmentId,
+          doctorId,
+          status: "CONFIRMED",
+        },
+        data: {
+          status: "CANCELLED",
+        },
+      });
+    },
   };
 }

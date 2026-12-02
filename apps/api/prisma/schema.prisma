@@ -18,6 +18,7 @@ enum AppointmentStatus {
   CONFIRMED
   CANCELLED
   COMPLETED
+  REJECTED
 }
 
 enum Weekday {
