@@ -65,3 +65,38 @@ export async function getCurrentUser(): Promise<AuthUser> {
 
   return result.data.user;
 }
+
+export type RegisterInput = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+};
+
+export type RegisterResponse = {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+};
+
+export async function register(
+  input: RegisterInput,
+): Promise<ApiSuccessResponse<RegisterResponse>> {
+  const response = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "same-origin",
+    body: JSON.stringify(input),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result?.error?.message ?? "Registration failed");
+  }
+
+  return result;
+}
