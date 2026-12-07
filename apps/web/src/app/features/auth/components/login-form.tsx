@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { login } from "@/features/auth/auth.api";
+import { getDashboardRoute } from "@/features/auth/auth.utils";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -16,15 +17,7 @@ export function LoginForm() {
 
     try {
       const result = await login({ email, password });
-      const role = result.data.user.role;
-
-      if (role === "PATIENT") {
-        window.location.href = "/dashboard";
-      } else if (role === "DOCTOR") {
-        window.location.href = "/doctor/dashboard";
-      } else {
-        window.location.href = "/admin/dashboard";
-      }
+      window.location.href = getDashboardRoute(result.data.user.role);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to log in");
     } finally {
