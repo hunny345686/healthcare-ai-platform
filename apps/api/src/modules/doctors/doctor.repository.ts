@@ -6,12 +6,14 @@ export function createDoctorRepository(prisma: PrismaClient) {
     findById(id: string) {
       return prisma.doctorProfile.findUnique({
         where: { id },
-        include: {
+        select: {
+          id: true,
+          specialty: true,
+          timezone: true,
           user: {
             select: {
-              id: true,
-              email: true,
-              role: true,
+              firstName: true,
+              lastName: true,
             },
           },
         },
