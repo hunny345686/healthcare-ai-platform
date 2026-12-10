@@ -10,15 +10,6 @@ import type {
 
 import * as argon2 from "argon2";
 
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "P2002"
-  );
-}
-
 export function createDoctorService(prisma: PrismaClient) {
   const repository = createDoctorRepository(prisma);
 

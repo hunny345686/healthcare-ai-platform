@@ -29,12 +29,14 @@ export function createDoctorRepository(prisma: PrismaClient) {
 
     findMany() {
       return prisma.doctorProfile.findMany({
-        include: {
+        select: {
+          id: true,
+          specialty: true,
+          timezone: true,
           user: {
             select: {
-              id: true,
-              email: true,
-              role: true,
+              firstName: true,
+              lastName: true,
             },
           },
         },
