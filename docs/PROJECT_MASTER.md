@@ -24,14 +24,14 @@
 
 ## Intended lifecycle transitions
 
-| From | Action / actor | To |
-|---|---|---|
-| PENDING | Doctor confirms | CONFIRMED |
-| PENDING | Doctor rejects | REJECTED |
-| PENDING | Patient cancels own appointment | CANCELLED |
+| From      | Action / actor                  | To        |
+| --------- | ------------------------------- | --------- |
+| PENDING   | Doctor confirms                 | CONFIRMED |
+| PENDING   | Doctor rejects                  | REJECTED  |
+| PENDING   | Patient cancels own appointment | CANCELLED |
 | CONFIRMED | Patient cancels own appointment | CANCELLED |
-| CONFIRMED | Assigned doctor cancels | CANCELLED |
-| CONFIRMED | Assigned doctor completes | COMPLETED |
+| CONFIRMED | Assigned doctor cancels         | CANCELLED |
+| CONFIRMED | Assigned doctor completes       | COMPLETED |
 
 REJECTED, CANCELLED and COMPLETED are terminal states for these normal lifecycle endpoints. Formal tests still need to prove these transitions and reject invalid transitions.
 
@@ -726,3 +726,90 @@ The next major engineering objective is to calculate correct available slots, fo
 - Apply authentication and authorization to actual patient routes
 - Derive patient identity from authenticated user
 - Implement database-backed ownership checks for patient and appointment resources
+
+## Latest Continuation Checkpoint — December 10, 2026
+
+### Current phase
+
+Phase 4 — Appointment Management
+Frontend implementation and integration.
+
+### Frontend implementation
+
+#### Authentication
+
+- Login and registration pages.
+- Next.js BFF authentication routes.
+- HttpOnly access-token cookie.
+- Authentication context.
+- Role-based route guards.
+- Next.js Proxy authentication checks.
+- Logout functionality.
+
+#### Patient module
+
+- Patient dashboard.
+- Patient profile API integration.
+- Patient role protection.
+
+#### Doctor module
+
+- Public doctor listing API.
+- Doctor listing BFF endpoint.
+- Doctor frontend API and TypeScript types.
+- Doctor listing page.
+- Dynamic doctor profile BFF endpoint.
+- Doctor profile API integration.
+- Dynamic doctor profile page.
+- Doctor listing cards link to individual profiles.
+
+#### Backend API improvements
+
+- Public doctor listing returns only required fields.
+- Public doctor detail response returns only required fields.
+- Sensitive fields such as password hashes and license numbers are excluded.
+
+### Verification status
+
+- Frontend implementation: Completed for the features listed above.
+- Backend typecheck: Confirm latest result.
+- Frontend build: Confirm latest result after doctor profile page changes.
+- Manual end-to-end testing: Deferred until functional modules are implemented.
+- Git commit and push: Verify latest Git history.
+
+### Current architecture
+
+- Modular monolith.
+- Next.js frontend with BFF architecture.
+- Fastify REST API.
+- TypeScript and Zod.
+- Prisma and PostgreSQL.
+- JWT authentication with HttpOnly cookies.
+- Backend-enforced authentication and authorization.
+
+### Next milestone
+
+Phase 4 — Appointment Booking Frontend.
+
+Next task:
+Inspect the existing appointment routes, service, schemas and repository before implementing the frontend booking workflow.
+
+Implementation sequence:
+
+1. Inspect appointment API contracts.
+2. Connect doctor availability API.
+3. Display available appointment slots.
+4. Implement appointment booking.
+5. Display booking confirmation.
+6. Implement patient appointment history.
+7. Implement cancellation workflow.
+8. Complete integration and verification.
+
+### Deferred work
+
+- Detailed UI refinement.
+- Manual end-to-end testing.
+- Final security review.
+- AI/RAG and agent integration.
+- Notifications and transactional outbox.
+- Deployment and production readiness.
