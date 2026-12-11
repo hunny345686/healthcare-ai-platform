@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getDoctors } from "@/features/doctors/doctor.api";
 import type { Doctor } from "@/features/doctors/doctor.types";
+import Link from "next/link";
 
 export default function DoctorsPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -52,25 +53,31 @@ export default function DoctorsPage() {
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {doctors.map((doctor) => (
-            <article
+            <Link
               key={doctor.id}
-              className="rounded-xl border border-gray-200 p-6 shadow-sm"
+              href={`/doctors/${doctor.id}`}
+              className="block"
             >
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
-                {doctor.user.firstName.charAt(0)}
-                {doctor.user.lastName.charAt(0)}
-              </div>
+              <article
+                key={doctor.id}
+                className="rounded-xl border border-gray-200 p-6 shadow-sm"
+              >
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
+                  {doctor.user.firstName.charAt(0)}
+                  {doctor.user.lastName.charAt(0)}
+                </div>
 
-              <h2 className="text-lg font-semibold">
-                Dr. {doctor.user.firstName} {doctor.user.lastName}
-              </h2>
+                <h2 className="text-lg font-semibold">
+                  Dr. {doctor.user.firstName} {doctor.user.lastName}
+                </h2>
 
-              <p className="mt-1 text-sm text-gray-600">{doctor.specialty}</p>
+                <p className="mt-1 text-sm text-gray-600">{doctor.specialty}</p>
 
-              <p className="mt-3 text-xs text-gray-500">
-                Timezone: {doctor.timezone}
-              </p>
-            </article>
+                <p className="mt-3 text-xs text-gray-500">
+                  Timezone: {doctor.timezone}
+                </p>
+              </article>
+            </Link>
           ))}
         </div>
       )}
